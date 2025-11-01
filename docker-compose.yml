@@ -1,0 +1,24 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: noor
+      POSTGRES_PASSWORD: noor
+      POSTGRES_DB: noor
+    ports: ["5433:5432"]
+    volumes:
+       - ./.pgdata:/var/lib/postgresql/data  # named volume (important)
+
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+
+  meili:
+    image: getmeili/meilisearch:v1.8
+    environment:
+      MEILI_MASTER_KEY: master_key
+    ports: ["7700:7700"]
+
+volumes:
+  noor-pgdata: {}   # declare the named volume

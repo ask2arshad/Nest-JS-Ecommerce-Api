@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  SELLER
+  CSR
+  CUSTOMER
+}
+
+enum KycStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum ProductStatus {
+  DRAFT
+  PENDING
+  PUBLISHED
+  REJECTED
+}
+
+enum LeadStatus {
+  NEW
+  QUALIFIED
+  ASSIGNED
+  VISITED
+  WON
+  LOST
+}
+
+model User {
+  id        String   @id @default(cuid())
+  phone     String?  @unique
+  email     String?  @unique
+  password  String?
+  role      Role     @default(CUSTOMER)
+  sellerId  String?
+  seller    Seller?  @relation(fields: [sellerId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Seller {
+  id        String     @id @default(cuid())
+  name      String
+  kycStatus KycStatus  @default(PENDING)
+  gst       String?
+  showrooms Showroom[]
+  users     User[]
+  products  Product[] // ✅ back-relation to Product.seller
+  createdAt DateTime   @default(now())
+}
+
+model Showroom {
+  id       String  @id @default(cuid())
+  sellerId String
+  city     String
+  address  String
+  lat      Float
+  lng      Float
+  verified Boolean @default(false)
+  seller   Seller  @relation(fields: [sellerId], references: [id])
+
+  // link products displayed in this showroom (optional)
+  products Product[] @relation("ShowroomProducts") // ✅ back-relation to Product.showroom
+
+  leads Lead[]
+}
+
+model Product {
+  id        String        @id @default(cuid())
+  sellerId  String
+  title     String
+  category  String
+  priceMin  Int?
+  priceMax  Int?
+  specs     Json
+  status    ProductStatus @default(DRAFT)
+  media     Json
+  createdAt DateTime      @default(now())
+
+  // relations
+  seller Seller @relation(fields: [sellerId], references: [id]) // ✅ has back on Seller.products
+
+  // Optional showroom mapping (product available at a showroom)
+  showroomId String?
+  showroom   Showroom? @relation("ShowroomProducts", fields: [showroomId], references: [id]) // ✅ back to Showroom.products
+
+  leads Lead[] // ✅ back-relation to Lead.product
+}
+
+model Lead {
+  id         String     @id @default(cuid())
+  source     String
+  showroomId String?
+  productId  String?
+  name       String
+  phone      String
+  city       String
+  budgetMin  Int?
+  budgetMax  Int?
+  status     LeadStatus @default(NEW)
+  score      Int?
+  assignedTo String?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  showroom Showroom? @relation(fields: [showroomId], references: [id])
+  product  Product?  @relation(fields: [productId], references: [id]) // ✅ has back on Product.leads
+}
